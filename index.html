@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Tap Bulat</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .card {
+      width: min(100%, 420px);
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(6px);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+
+    p {
+      margin-top: 0;
+      opacity: 0.9;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(255,255,255,0.12);
+      padding: 12px;
+      border-radius: 14px;
+      margin: 14px 0;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      border: none;
+      padding: 14px;
+      border-radius: 14px;
+      background: #ffd54a;
+      color: #222;
+      font-size: 17px;
+      font-weight: bold;
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+
+    #gameArea {
+      position: relative;
+      height: 420px;
+      border: 2px dashed rgba(255,255,255,0.35);
+      border-radius: 18px;
+      background: rgba(255,255,255,0.08);
+      overflow: hidden;
+    }
+
+    #target {
+      position: absolute;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #ff4d4d;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      left: 20px;
+      top: 20px;
+      display: none;
+      touch-action: manipulation;
+    }
+
+    .note {
+      font-size: 13px;
+      opacity: 0.75;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Game Tap Bulat</h1>
+    <p>Ketuk bulatan sebanyak mungkin dalam 30 detik.</p>
+
+    <div class="hud">
+      <div>Skor: <b id="score">0</b></div>
+      <div>Waktu: <b id="time">30</b></div>
+      <div>Rekor: <b id="best">0</b></div>
+    </div>
+
+    <button id="startBtn">Mulai / Ulangi</button>
+
+    <div id="gameArea">
+      <div id="target"></div>
+    </div>
+
+    <div class="note">Bisa dimainkan lewat Chrome di Android.</div>
+  </div>
+
+  <script>
+    const scoreEl = document.getElementById("score");
+    const timeEl = document.getElementById("time");
+    const bestEl = document.getElementById("best");
+    const startBtn = document.getElementById("startBtn");
+    const gameArea = document.getElementById("gameArea");
+    const target = document.getElementById("target");
+
+    let score = 0;
+    let timeLeft = 30;
+    let timer = null;
+    let gameRunning = false;
+
+    const BEST_KEY = "game-tap-bulat-best";
+    bestEl.textContent = localStorage.getItem(BEST_KEY) || 0;
+
+    function randomColor() {
+      const colors = ["#ff4d4d", "#ffd24d", "#4dff88", "#4dd2ff", "#b84dff", "#ff7ab8"];
+      return colors[Math.floor(Math.random() * colors.length)];
+    }
+
+    function updateHUD() {
+      scoreEl.textContent = score;
+      timeEl.textContent = timeLeft;
+    }
+
+    function moveTarget() {
+      const areaWidth = gameArea.clientWidth;
+      const areaHeight = gameArea.clientHeight;
+      const targetSize = target.offsetWidth;
+
+      const maxX = areaWidth - targetSize;
+      const maxY = areaHeight - targetSize;
+
+      const x = Math.random() * maxX;
+      const y = Math.random() * maxY;
+
+      target.style.left = x + "px";
+      target.style.top = y + "px";
+      target.style.background = randomColor();
+    }
+
+    function startGame() {
+      clearInterval(timer);
+      score = 0;
+      timeLeft = 30;
+      gameRunning = true;
+      updateHUD();
+
+      target.style.display = "block";
+      moveTarget();
+
+      timer = setInterval(() => {
+        timeLeft--;
+        updateHUD();
+
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function endGame() {
+      clearInterval(timer);
+      gameRunning = false;
+      target.style.display = "none";
+
+      let best = Number(localStorage.getItem(BEST_KEY) || 0);
+
+      if (score > best) {
+        best = score;
+        localStorage.setItem(BEST_KEY, best);
+        bestEl.textContent = best;
+      }
+
+      setTimeout(() => {
+        alert("Waktu habis!\nSkor kamu: " + score + "\nRekor: " + best);
+      }, 100);
+    }
+
+    target.addEventListener("pointerdown", () => {
+      if (!gameRunning) return;
+      score++;
+      updateHUD();
+      moveTarget();
+    });
+
+    startBtn.addEventListener("click", startGame);
+  </script>
+</body>
+</html>
